@@ -16,6 +16,8 @@ fun SharedPreferences.on(t: Toggle) = getBoolean(t.key, t.def)
 fun SharedPreferences.num(r: Range) = getInt(r.key, r.def)
 
 object S {
+    val wallSkulls = Range("wallSkulls", "Черепков на обоях", 0, 100, 3)
+    val skullSize = Range("skullSize", "Размер черепков", 12, 80, 32)
     val floatBar = Toggle("floatBar", "Невесомость в строке")
     val floatVolume = Toggle("floatVolume", "Невесомость в панели")
     val floatWall = Toggle("floatWall", "Невесомость на обоях")

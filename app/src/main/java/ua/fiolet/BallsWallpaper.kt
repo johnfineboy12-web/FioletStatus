@@ -23,7 +23,11 @@ import kotlin.random.Random
 class BallsWallpaper : WallpaperService() {
     override fun onCreateEngine(): Engine = BallsEngine()
 
-    private class Ball(var x: Float, var y: Float, var vx: Float = 0f, var vy: Float = 0f)
+    // и мячики, и черепки; у черепков свой размер
+    private class Ball(
+        var x: Float, var y: Float, var vx: Float = 0f, var vy: Float = 0f,
+        var radius: Float = 0f, val skull: Boolean = false
+    )
 
     private inner class BallsEngine : Engine(), SensorEventListener {
         private val handler = Handler(Looper.getMainLooper())
@@ -37,7 +41,7 @@ class BallsWallpaper : WallpaperService() {
         private var h = 0f
         private var ax = 0f
         private var ay = 0f
-        private var radius = 0f
+        private val skullImage = getDrawable(R.drawable.skull)!!
         private var visible = false
         private val step = object : Runnable {
             override fun run() {
@@ -55,12 +59,8 @@ class BallsWallpaper : WallpaperService() {
 
         // настройки и рисунок перечитываются при каждом возвращении на главный экран
         private fun load() {
-            radius = prefs.num(S.wallSize) * density
-            val count = prefs.num(S.wallBalls)
-            while (balls.size > count) balls.removeAt(balls.size - 1)
-            while (balls.size < count) {
-                balls += Ball(Random.nextFloat() * w, Random.nextFloat() * h)
-            }
+            fill(false, prefs.num(S.wallBalls), prefs.num(S.wallSize) * density)
+            fill(true, prefs.num(S.wallSkulls), prefs.num(S.skullSize) * density)
             val file = Widgets.drawing(this@BallsWallpaper)
             picture = if (prefs.on(S.wallPicture) && file.exists()) {
                 BitmapFactory.decodeFile(file.path)
@@ -69,6 +69,15 @@ class BallsWallpaper : WallpaperService() {
             frame = if (picture != null) {
                 RectF(w / 2 - half, h * 0.42f - half / 2, w / 2 + half, h * 0.42f + half / 2)
             } else RectF()
+        }
+
+        private fun fill(skull: Boolean, count: Int, radius: Float) {
+            val same = balls.filter { it.skull == skull }
+            same.drop(count).forEach { balls.remove(it) }
+            repeat(count - same.size) {
+                balls += Ball(Random.nextFloat() * w, Random.nextFloat() * h, skull = skull)
+            }
+            balls.filter { it.skull == skull }.forEach { it.radius = radius }
         }
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
@@ -127,6 +136,7 @@ class BallsWallpaper : WallpaperService() {
             val damping = if (floating) 1f else exp(-0.8f * dt)
             val pull = if (floating) 0.25f else 1f
             for (b in balls) {
+                val radius = b.radius
                 b.vx = (b.vx + ax * pull * accel * dt) * damping
                 b.vy = (b.vy + ay * pull * accel * dt) * damping
                 if (floating) drift(b.vx, b.vy, density).let { b.vx = it.first; b.vy = it.second }
@@ -157,12 +167,13 @@ class BallsWallpaper : WallpaperService() {
                 val b = balls[j]
                 val dx = b.x - a.x
                 val dy = b.y - a.y
-                if (abs(dx) >= 2 * radius || abs(dy) >= 2 * radius) continue
+                val reach = a.radius + b.radius
+                if (abs(dx) >= reach || abs(dy) >= reach) continue
                 val d = hypot(dx, dy)
-                if (d >= 2 * radius) continue
+                if (d >= reach) continue
                 val nx = if (d > 0.001f) dx / d else 1f
                 val ny = if (d > 0.001f) dy / d else 0f
-                val push = (2 * radius - d) / 2
+                val push = (reach - d) / 2
                 a.x -= nx * push; a.y -= ny * push
                 b.x += nx * push; b.y += ny * push
                 val speed = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny
@@ -186,7 +197,19 @@ class BallsWallpaper : WallpaperService() {
                 paint.style = Paint.Style.FILL
             }
             paint.color = Color.WHITE
-            for (b in balls) canvas.drawCircle(b.x, b.y, radius, paint)
+            for (b in balls) {
+                if (b.skull) {
+                    // сам череп занимает примерно половину картинки значка
+                    val half = (b.radius * 1.9f).toInt()
+                    skullImage.setBounds(
+                        b.x.toInt() - half, b.y.toInt() - half,
+                        b.x.toInt() + half, b.y.toInt() + half
+                    )
+                    skullImage.draw(canvas)
+                } else {
+                    canvas.drawCircle(b.x, b.y, b.radius, paint)
+                }
+            }
             surfaceHolder.unlockCanvasAndPost(canvas)
         }
     }

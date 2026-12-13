@@ -124,6 +124,8 @@ class MainActivity : Activity() {
         number(S.wallBalls)
         toggle(S.floatWall)
         range(S.wallSize)
+        number(S.wallSkulls)
+        range(S.skullSize)
         toggle(S.wallPicture)
         button("Поставить живые обои") {
             startActivity(
