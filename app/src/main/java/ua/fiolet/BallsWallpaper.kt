@@ -51,6 +51,10 @@ class BallsWallpaper : WallpaperService() {
             }
         }
 
+        private val kick: (Float) -> Unit = { strength ->
+            for (b in balls) Kick.push(strength, density).let { b.vx += it.first; b.vy += it.second }
+        }
+
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
             setTouchEventsEnabled(true)
@@ -85,8 +89,10 @@ class BallsWallpaper : WallpaperService() {
         override fun onVisibilityChanged(isVisible: Boolean) {
             handler.removeCallbacks(step)
             sensors.unregisterListener(this)
+            Kick.remove(kick)
             visible = isVisible
             if (!isVisible) return
+            Kick.add(kick)
             if (w > 0) load()
             sensors.getDefaultSensor(Sensor.TYPE_GRAVITY)?.let {
                 sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)

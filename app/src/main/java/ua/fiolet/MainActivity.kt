@@ -109,6 +109,8 @@ class MainActivity : Activity() {
         toggle(S.floatBar)
         listOf(S.ballSize, S.ballSpeed, S.bounce).forEach { range(it) }
 
+        listOf(S.kickNotes, S.kickKeys, S.kickShake).forEach { toggle(it) }
+
         title("Панель громкости")
         toggle(S.volume)
         toggle(S.volumeLeft)

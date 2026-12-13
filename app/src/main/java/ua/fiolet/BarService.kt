@@ -7,6 +7,12 @@ import android.graphics.Rect
 import android.graphics.drawable.Icon
 import android.content.SharedPreferences
 import android.view.KeyEvent
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.os.SystemClock
+import kotlin.math.sqrt
 import android.os.PowerManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -49,6 +55,7 @@ class BarService : AccessibilityService() {
     private val tick = object : Runnable {
         override fun run() {
             update()
+            listenShake(prefs.on(S.kickShake) && getSystemService(PowerManager::class.java).isInteractive)
             if (getSystemService(PowerManager::class.java).isInteractive) {
                 Widgets.refresh(this@BarService, false)
             }
@@ -202,11 +209,45 @@ class BarService : AccessibilityService() {
         if (visible && getSystemService(PowerManager::class.java).isInteractive) view.start() else view.stop()
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = update()
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // набранный текст не читается, важен только сам факт нажатия
+        if (event?.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) {
+            if (prefs.on(S.kickKeys)) Kick.send(0.2f)
+            return
+        }
+        update()
+    }
+
+    private var shaking = false
+    private var lastShake = 0L
+    private val shake = object : SensorEventListener {
+        override fun onSensorChanged(e: SensorEvent) {
+            val force = sqrt(e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2])
+            val now = SystemClock.uptimeMillis()
+            if (force < 1.5f || now - lastShake < 150) return
+            lastShake = now
+            Kick.send((force / 10f).coerceAtMost(1f))
+        }
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+    }
+
+    // датчик слушаем только при включённом экране
+    private fun listenShake(on: Boolean) {
+        if (on == shaking) return
+        val sensors = getSystemService(SensorManager::class.java)
+        if (on) {
+            val sensor = sensors.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION) ?: return
+            sensors.registerListener(shake, sensor, SensorManager.SENSOR_DELAY_GAME)
+        } else {
+            sensors.unregisterListener(shake)
+        }
+        shaking = on
+    }
     override fun onInterrupt() {}
 
     override fun onDestroy() {
         handler.removeCallbacks(tick)
+        listenShake(false)
         prefs.unregisterOnSharedPreferenceChangeListener(changed)
         volume?.destroy()
         charge?.destroy()

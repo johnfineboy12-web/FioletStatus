@@ -47,12 +47,17 @@ class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
         setWillNotDraw(false)
     }
 
+    private val kick: (Float) -> Unit = { strength ->
+        for (ball in balls) Kick.push(strength, density).let { ball.vx += it.first; ball.vy += it.second }
+    }
+
     fun start() {
         if (running) return
         val sensor = sensors.getDefaultSensor(Sensor.TYPE_GRAVITY) ?: return
         running = true
         last = 0L
         sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
+        Kick.add(kick)
         Choreographer.getInstance().postFrameCallback(this)
     }
 
@@ -60,6 +65,7 @@ class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
         if (!running) return
         running = false
         sensors.unregisterListener(this)
+        Kick.remove(kick)
         Choreographer.getInstance().removeFrameCallback(this)
     }
 

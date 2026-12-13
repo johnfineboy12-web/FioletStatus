@@ -211,6 +211,21 @@ class VolumePanel(private val service: AccessibilityService) {
         private var last = 0L
         private val radius = dp(context.prefs.num(S.ballSize)).toFloat()
 
+        private val kick: (Float) -> Unit = { strength ->
+            val unit = resources.displayMetrics.density
+            for (b in balls) Kick.push(strength, unit).let { b.vx += it.first; b.vy += it.second }
+        }
+
+        override fun onAttachedToWindow() {
+            super.onAttachedToWindow()
+            Kick.add(kick)
+        }
+
+        override fun onDetachedFromWindow() {
+            Kick.remove(kick)
+            super.onDetachedFromWindow()
+        }
+
         override fun onTouchEvent(e: MotionEvent): Boolean {
             val pad = dp(6).toFloat()
             val part = 1 - ((e.y - pad) / (height - 2 * pad)).coerceIn(0f, 1f)

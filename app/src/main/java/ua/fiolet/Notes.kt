@@ -1,5 +1,6 @@
 package ua.fiolet
 
+import android.app.Notification
 import android.graphics.drawable.Icon
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -15,6 +16,13 @@ class Notes : NotificationListenerService() {
     }
 
     override fun onListenerConnected() = refresh()
-    override fun onNotificationPosted(sbn: StatusBarNotification?) = refresh()
+    override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        refresh()
+        // музыка, загрузки и прочие постоянные уведомления не считаются
+        if (sbn != null && !sbn.isOngoing &&
+            sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 &&
+            prefs.on(S.kickNotes)
+        ) Kick.send(1f)
+    }
     override fun onNotificationRemoved(sbn: StatusBarNotification?) = refresh()
 }
