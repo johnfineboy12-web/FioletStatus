@@ -41,6 +41,9 @@ class BarService : AccessibilityService() {
     private val tick = object : Runnable {
         override fun run() {
             update()
+            if (getSystemService(PowerManager::class.java).isInteractive) {
+                ScreenTimeWidget.refresh(this@BarService)
+            }
             handler.postDelayed(this, 2000)
         }
     }
