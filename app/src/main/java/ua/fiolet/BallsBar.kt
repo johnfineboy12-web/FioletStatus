@@ -22,8 +22,9 @@ import kotlin.math.hypot
 // Настройки мячиков
 private const val COUNT = 2
 private const val RADIUS_DP = 5f
-private const val SPEED = 45f      // чем больше, тем быстрее катятся
-private const val FRICTION = 1.8f  // чем больше, тем плавнее и медленнее
+private const val SPEED = 70f      // чем больше, тем быстрее катятся
+private const val FRICTION = 1.5f  // чем больше, тем плавнее и медленнее
+private const val GAP_DP = 1f      // запас хитбокса вокруг букв и значков
 private const val BOUNCE = 0.8f    // упругость отскока, 0..1
 
 // Шторка с мячиками: они рисуются под буквами и отскакивают от них
@@ -114,7 +115,8 @@ class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
         val dt = if (last == 0L) 0f else ((time - last) / 1e9f).coerceAtMost(0.05f)
         last = time
         if (width == 0 || height == 0) return
-        val walls = obstacles()
+        val gap = GAP_DP * density
+        val walls = obstacles().onEach { it.inset(-gap, -gap) }
         if (balls.isEmpty()) {
             for (i in 0 until COUNT) balls += Ball(width * (0.4f + 0.2f * i), height / 2f)
             invalidate()
