@@ -1,10 +1,11 @@
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/time"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
-    android:gravity="center"
-    android:text="--:--"
-    android:textColor="#FFFFFF"
-    android:textSize="36sp"
-    android:textStyle="bold"/>
+    android:padding="8dp">
+    <ImageView
+        android:id="@+id/image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:adjustViewBounds="true"/>
+</FrameLayout>

@@ -19,13 +19,8 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.hypot
 
-// Настройки мячиков
-private const val COUNT = 2
-private const val RADIUS_DP = 5f
-private const val SPEED = 70f      // чем больше, тем быстрее катятся
-private const val FRICTION = 1.5f  // чем больше, тем плавнее и медленнее
+private const val FRICTION = 1.5f
 private const val GAP_DP = 1f      // запас хитбокса вокруг букв и значков
-private const val BOUNCE = 0.8f    // упругость отскока, 0..1
 
 // Шторка с мячиками: они рисуются под буквами и отскакивают от них
 class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
@@ -34,7 +29,10 @@ class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
     private class Ball(var x: Float, var y: Float, var vx: Float = 0f, var vy: Float = 0f)
 
     private val density = resources.displayMetrics.density
-    private val radius = RADIUS_DP * density
+    private val count = context.prefs.num(S.balls)
+    private val radius = context.prefs.num(S.ballSize) * density
+    private val accel = context.prefs.num(S.ballSpeed).toFloat()
+    private val bounce = context.prefs.num(S.bounce) / 100f
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val balls = mutableListOf<Ball>()
     private val sensors = context.getSystemService(SensorManager::class.java)
@@ -83,7 +81,7 @@ class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
     private fun obstacles(): List<RectF> {
         val list = mutableListOf<RectF>()
         fun add(view: android.view.View, dx: Int, dy: Int) {
-            if (view.width == 0) return
+            if (view.width == 0 || view.visibility != android.view.View.VISIBLE) return
             val left = (dx + view.left).toFloat()
             val top = (dy + view.top).toFloat()
             if (view is TextView) {
@@ -117,7 +115,7 @@ class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
         if (width == 0 || height == 0) return
         val gap = GAP_DP * density
         val walls = obstacles().onEach { it.inset(-gap, -gap) }
-        if (balls.isEmpty()) {
+        if (balls.isEmpty() && count > 0) {
             for (i in 0 until COUNT) balls += Ball(width * (0.4f + 0.2f * i), height / 2f)
             invalidate()
         }
@@ -129,8 +127,8 @@ class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
             for (ball in balls) {
                 val oldX = ball.x
                 val oldY = ball.y
-                ball.vx = (ball.vx + ax * SPEED * density * h) * damping
-                ball.vy = (ball.vy + ay * SPEED * density * h) * damping
+                ball.vx = (ball.vx + ax * accel * density * h) * damping
+                ball.vy = (ball.vy + ay * accel * density * h) * damping
                 ball.x += ball.vx * h
                 ball.y += ball.vy * h
                 for (wall in walls) collide(ball, wall)
@@ -165,16 +163,16 @@ class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
         }
         val speed = ball.vx * nx + ball.vy * ny
         if (speed < 0) {
-            ball.vx -= (1 + BOUNCE) * speed * nx
-            ball.vy -= (1 + BOUNCE) * speed * ny
+            ball.vx -= (1 + bounce) * speed * nx
+            ball.vy -= (1 + bounce) * speed * ny
         }
     }
 
     private fun keepInside(ball: Ball) {
-        if (ball.x < radius) { ball.x = radius; ball.vx = abs(ball.vx) * BOUNCE }
-        if (ball.x > width - radius) { ball.x = width - radius; ball.vx = -abs(ball.vx) * BOUNCE }
-        if (ball.y < radius) { ball.y = radius; ball.vy = abs(ball.vy) * BOUNCE }
-        if (ball.y > height - radius) { ball.y = height - radius; ball.vy = -abs(ball.vy) * BOUNCE }
+        if (ball.x < radius) { ball.x = radius; ball.vx = abs(ball.vx) * bounce }
+        if (ball.x > width - radius) { ball.x = width - radius; ball.vx = -abs(ball.vx) * bounce }
+        if (ball.y < radius) { ball.y = radius; ball.vy = abs(ball.vy) * bounce }
+        if (ball.y > height - radius) { ball.y = height - radius; ball.vy = -abs(ball.vy) * bounce }
     }
 
     private fun collideBalls() {
@@ -192,7 +190,7 @@ class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
             b.x += nx * push; b.y += ny * push
             val speed = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny
             if (speed < 0) {
-                val k = (1 + BOUNCE) * speed / 2
+                val k = (1 + bounce) * speed / 2
                 a.vx += k * nx; a.vy += k * ny
                 b.vx -= k * nx; b.vy -= k * ny
             }

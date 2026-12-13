@@ -1,42 +1,13 @@
 package ua.fiolet
 
-import android.app.PendingIntent
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
-import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
-import android.widget.RemoteViews
 import java.util.Calendar
 
-// Виджет: сколько времени сегодня был включён экран, часы:минуты
-class ScreenTimeWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context)
-
-    companion object {
-        fun refresh(context: Context) {
-            val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, ScreenTimeWidget::class.java))
-            if (ids.isEmpty()) return
-            // нажатие на виджет обновляет его
-            val update = Intent(context, ScreenTimeWidget::class.java)
-                .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
-                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-            val views = RemoteViews(context.packageName, R.layout.widget)
-            views.setTextViewText(R.id.time, today(context))
-            views.setOnClickPendingIntent(
-                R.id.time,
-                PendingIntent.getBroadcast(
-                    context, 0, update,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                )
-            )
-            manager.updateAppWidget(ids, views)
-        }
-
-        private fun today(context: Context): String {
+// Сколько сегодня был включён экран, часы:минуты
+object ScreenTime {
+        fun today(context: Context): String {
             val now = System.currentTimeMillis()
             val midnight = Calendar.getInstance().apply {
                 set(Calendar.HOUR_OF_DAY, 0)
@@ -74,5 +45,4 @@ class ScreenTimeWidget : AppWidgetProvider() {
             val minutes = total / 60000
             return "%d:%02d".format(minutes / 60, minutes % 60)
         }
-    }
 }

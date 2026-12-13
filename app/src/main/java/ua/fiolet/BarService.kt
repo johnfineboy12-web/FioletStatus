@@ -5,6 +5,8 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.drawable.Icon
+import android.content.SharedPreferences
+import android.view.KeyEvent
 import android.os.PowerManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -24,10 +26,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// Настройки: цвет шторки и отступ по бокам (dp)
-private const val COLOR = "#FF4FA3"
+// Отступ по бокам (dp)
 private const val SIDE_DP = 20
-private const val HEIGHT_DP = 24
 
 class BarService : AccessibilityService() {
     private var bar: BallsBar? = null
@@ -38,11 +38,18 @@ class BarService : AccessibilityService() {
     private lateinit var signal: SignalView
     private lateinit var percent: TextView
     private val handler = Handler(Looper.getMainLooper())
+    private var volume: VolumePanel? = null
+    private val changed = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        removeBar()
+        volume?.hide()
+        addBar()
+        update()
+    }
     private val tick = object : Runnable {
         override fun run() {
             update()
             if (getSystemService(PowerManager::class.java).isInteractive) {
-                ScreenTimeWidget.refresh(this@BarService)
+                Widgets.refresh(this@BarService, false)
             }
             handler.postDelayed(this, 2000)
         }
@@ -51,6 +58,25 @@ class BarService : AccessibilityService() {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     override fun onServiceConnected() {
+        volume = VolumePanel(this)
+        prefs.registerOnSharedPreferenceChangeListener(changed)
+        addBar()
+        handler.post(tick)
+    }
+
+    override fun onKeyEvent(event: KeyEvent): Boolean = volume?.onKey(event) ?: false
+
+    private fun removeBar() {
+        bar?.let {
+            it.stop()
+            getSystemService(WindowManager::class.java).removeView(it)
+        }
+        bar = null
+        shownIcons = null
+    }
+
+    private fun addBar() {
+        if (!prefs.on(S.bar)) return
         fun text() = TextView(this).apply {
             setTextColor(Color.WHITE)
             textSize = 14f
@@ -62,7 +88,7 @@ class BarService : AccessibilityService() {
         icons = LinearLayout(this)
         val view = BallsBar(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(Color.parseColor(COLOR))
+            setBackgroundColor(PINK)
             setPadding(dp(SIDE_DP), 0, dp(SIDE_DP), 0)
             addView(clock)
             addView(icons)
@@ -77,7 +103,7 @@ class BarService : AccessibilityService() {
         val id = resources.getIdentifier("status_bar_height", "dimen", "android")
         val height = if (id > 0) resources.getDimensionPixelSize(id) else dp(40)
         val params = WindowManager.LayoutParams(
-            -1, dp(HEIGHT_DP),
+            -1, dp(prefs.num(S.barHeight)),
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
@@ -85,27 +111,27 @@ class BarService : AccessibilityService() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP
-            y = (height - dp(HEIGHT_DP)) / 2
+            y = maxOf(0, (height - dp(prefs.num(S.barHeight))) / 2)
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
         getSystemService(WindowManager::class.java).addView(view, params)
         bar = view
-        handler.post(tick)
     }
 
     private fun network(): String {
+        val ru = prefs.on(S.russian)
         val cm = getSystemService(ConnectivityManager::class.java)
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return "Нет сети"
-        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return "Вайфай"
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return if (ru) "Нет сети" else "Offline"
+        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return if (ru) "Вайфай" else "Wi-Fi"
         return when (getSystemService(TelephonyManager::class.java).dataNetworkType) {
-            TelephonyManager.NETWORK_TYPE_NR -> "5Г"
-            TelephonyManager.NETWORK_TYPE_LTE -> "ЛТЕ"
+            TelephonyManager.NETWORK_TYPE_NR -> if (ru) "5Г" else "5G"
+            TelephonyManager.NETWORK_TYPE_LTE -> if (ru) "ЛТЕ" else "LTE"
             TelephonyManager.NETWORK_TYPE_HSPAP,
             TelephonyManager.NETWORK_TYPE_HSPA,
-            TelephonyManager.NETWORK_TYPE_UMTS -> "3Г"
-            TelephonyManager.NETWORK_TYPE_EDGE -> "Е"
-            else -> "Сеть"
+            TelephonyManager.NETWORK_TYPE_UMTS -> if (ru) "3Г" else "3G"
+            TelephonyManager.NETWORK_TYPE_EDGE -> if (ru) "Е" else "E"
+            else -> if (ru) "Сеть" else "Net"
         }
     }
 
@@ -144,7 +170,15 @@ class BarService : AccessibilityService() {
         val view = bar ?: return
         val battery = getSystemService(BatteryManager::class.java)
             .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-        clock.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val locale = if (prefs.on(S.russian)) Locale("ru") else Locale.ENGLISH
+        val pattern = if (prefs.on(S.date)) "HH:mm  EE d" else "HH:mm"
+        clock.text = SimpleDateFormat(pattern, locale).format(Date())
+        fun show(v: View, t: Toggle) { v.visibility = if (prefs.on(t)) View.VISIBLE else View.GONE }
+        show(clock, S.clock)
+        show(icons, S.notes)
+        show(status, S.network)
+        show(signal, S.signal)
+        show(percent, S.percent)
         status.text = network()
         percent.text = "$battery%"
         signal.level = signalLevel()
@@ -171,8 +205,9 @@ class BarService : AccessibilityService() {
 
     override fun onDestroy() {
         handler.removeCallbacks(tick)
-        bar?.stop()
-        bar?.let { getSystemService(WindowManager::class.java).removeView(it) }
+        prefs.unregisterOnSharedPreferenceChangeListener(changed)
+        volume?.destroy()
+        removeBar()
         super.onDestroy()
     }
 }
