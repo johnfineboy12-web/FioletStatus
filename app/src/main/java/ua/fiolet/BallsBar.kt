@@ -92,7 +92,7 @@ class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
                 view.paint.getTextBounds(text, 0, text.length, b)
                 val base = top + view.baseline
                 list += RectF(left + b.left, base + b.top, left + b.right, base + b.bottom)
-            } else if (view is ImageView) {
+            } else if (view is ImageView || view is SignalView) {
                 list += RectF(left, top, left + view.width, top + view.height)
             } else if (view is LinearLayout) {
                 for (i in 0 until view.childCount) add(view.getChildAt(i), dx + view.left, dy + view.top)

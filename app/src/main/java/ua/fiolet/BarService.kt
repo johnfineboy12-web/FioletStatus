@@ -35,6 +35,8 @@ class BarService : AccessibilityService() {
     private lateinit var clock: TextView
     private lateinit var icons: LinearLayout
     private lateinit var status: TextView
+    private lateinit var signal: SignalView
+    private lateinit var percent: TextView
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
@@ -52,6 +54,8 @@ class BarService : AccessibilityService() {
         }
         clock = text()
         status = text()
+        signal = SignalView(this)
+        percent = text()
         icons = LinearLayout(this)
         val view = BallsBar(this).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -61,6 +65,11 @@ class BarService : AccessibilityService() {
             addView(icons)
             addView(View(context), LinearLayout.LayoutParams(0, 0, 1f))
             addView(status)
+            addView(signal, LinearLayout.LayoutParams(-2, -2).apply {
+                marginStart = dp(6)
+                marginEnd = dp(8)
+            })
+            addView(percent)
         }
         val id = resources.getIdentifier("status_bar_height", "dimen", "android")
         val height = if (id > 0) resources.getDimensionPixelSize(id) else dp(40)
@@ -97,6 +106,23 @@ class BarService : AccessibilityService() {
         }
     }
 
+    // Уровень сигнала от 0 до 4: Wi-Fi или мобильная сеть
+    private fun signalLevel(): Int {
+        val cm = getSystemService(ConnectivityManager::class.java)
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+        if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+            val dbm = caps.signalStrength
+            return when {
+                dbm >= -55 -> 4
+                dbm >= -67 -> 3
+                dbm >= -75 -> 2
+                dbm >= -85 -> 1
+                else -> 0
+            }
+        }
+        return getSystemService(TelephonyManager::class.java).signalStrength?.level ?: 0
+    }
+
     // Показываем только когда есть обычная строка состояния и шторка закрыта
     private fun barVisible(): Boolean {
         val screen = resources.displayMetrics.heightPixels
@@ -116,7 +142,9 @@ class BarService : AccessibilityService() {
         val battery = getSystemService(BatteryManager::class.java)
             .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         clock.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-        status.text = "${network()}  $battery%"
+        status.text = network()
+        percent.text = "$battery%"
+        signal.level = signalLevel()
         val current = Notes.icons.take(4)
         if (current != shownIcons) {
             shownIcons = current
