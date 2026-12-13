@@ -164,7 +164,7 @@ class VolumePanel(private val service: AccessibilityService) {
 
     private fun nextMode() {
         if (!service.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted) {
-            Toast.makeText(service, "Открой Фиолет и дай доступ «Не беспокоить»", Toast.LENGTH_LONG).show()
+            Toast.makeText(service, "ОТКРОЙ РОЗОВЫЙ И ДАЙ ДОСТУП «НЕ БЕСПОКОИТЬ»", Toast.LENGTH_LONG).show()
             return
         }
         audio.ringerMode = when (audio.ringerMode) {

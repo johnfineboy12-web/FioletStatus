@@ -26,16 +26,16 @@ object S {
     val russian = Toggle("russian", "Подписи по-русски")
     val barHeight = Range("barHeight", "Высота строки", 20, 48, 24)
 
-    val balls = Range("balls", "Количество мячиков", 0, 6, 2)
+    val balls = Range("balls", "Мячиков в строке", 0, 300, 2)
     val ballSize = Range("ballSize", "Размер", 2, 9, 5)
     val ballSpeed = Range("ballSpeed", "Скорость", 10, 150, 70)
     val bounce = Range("bounce", "Отскок, %", 0, 95, 80)
 
     val volume = Toggle("volume", "Своя панель громкости")
     val volumeLeft = Toggle("volumeLeft", "Панель слева", false)
-    val volumeWidth = Range("volumeWidth", "Ширина", 44, 90, 60)
+    val volumeWidth = Range("volumeWidth", "Ширина", 32, 90, 44)
     val volumeHeight = Range("volumeHeight", "Высота ползунка", 120, 300, 180)
     val volumeTop = Range("volumeTop", "Отступ сверху", 40, 500, 180)
     val volumeSeconds = Range("volumeSeconds", "Прятать через, сек", 1, 8, 3)
-    val volumeBalls = Range("volumeBalls", "Мячиков в панели", 0, 5, 2)
+    val volumeBalls = Range("volumeBalls", "Мячиков в панели", 0, 300, 2)
 }

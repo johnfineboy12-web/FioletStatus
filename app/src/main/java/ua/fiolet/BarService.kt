@@ -122,8 +122,8 @@ class BarService : AccessibilityService() {
     private fun network(): String {
         val ru = prefs.on(S.russian)
         val cm = getSystemService(ConnectivityManager::class.java)
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return if (ru) "Нет сети" else "Offline"
-        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return if (ru) "Вайфай" else "Wi-Fi"
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return if (ru) "НЕТ СЕТИ" else "OFFLINE"
+        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return if (ru) "ВАЙФАЙ" else "WI-FI"
         return when (getSystemService(TelephonyManager::class.java).dataNetworkType) {
             TelephonyManager.NETWORK_TYPE_NR -> if (ru) "5Г" else "5G"
             TelephonyManager.NETWORK_TYPE_LTE -> if (ru) "ЛТЕ" else "LTE"
@@ -131,7 +131,7 @@ class BarService : AccessibilityService() {
             TelephonyManager.NETWORK_TYPE_HSPA,
             TelephonyManager.NETWORK_TYPE_UMTS -> if (ru) "3Г" else "3G"
             TelephonyManager.NETWORK_TYPE_EDGE -> if (ru) "Е" else "E"
-            else -> if (ru) "Сеть" else "Net"
+            else -> if (ru) "СЕТЬ" else "NET"
         }
     }
 
@@ -172,7 +172,7 @@ class BarService : AccessibilityService() {
             .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         val locale = if (prefs.on(S.russian)) Locale("ru") else Locale.ENGLISH
         val pattern = if (prefs.on(S.date)) "HH:mm  EE d" else "HH:mm"
-        clock.text = SimpleDateFormat(pattern, locale).format(Date())
+        clock.text = SimpleDateFormat(pattern, locale).format(Date()).uppercase(locale)
         fun show(v: View, t: Toggle) { v.visibility = if (prefs.on(t)) View.VISIBLE else View.GONE }
         show(clock, S.clock)
         show(icons, S.notes)
@@ -180,7 +180,7 @@ class BarService : AccessibilityService() {
         show(signal, S.signal)
         show(percent, S.percent)
         status.text = network()
-        percent.text = "$battery%"
+        percent.text = if (prefs.on(S.russian)) "$battery ХП" else "$battery HP"
         signal.level = signalLevel()
         val current = Notes.icons.take(4)
         if (current != shownIcons) {

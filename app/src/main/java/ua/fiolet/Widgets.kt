@@ -33,11 +33,11 @@ class DrawWidget : PinkWidget()
 
 object Widgets {
     val all = listOf(
-        ScreenTimeWidget::class.java to "Окно время.exe",
-        ClockWidget::class.java to "Глитч-часы",
-        BatteryWidget::class.java to "Батарея-здоровье",
-        DateWidget::class.java to "Дата с помехами",
-        DrawWidget::class.java to "Мой рисунок",
+        ScreenTimeWidget::class.java to "ОКНО ВРЕМЯ.EXE",
+        ClockWidget::class.java to "ГЛИТЧ-ЧАСЫ",
+        BatteryWidget::class.java to "БАТАРЕЯ-ЗДОРОВЬЕ",
+        DateWidget::class.java to "ДАТА С ПОМЕХАМИ",
+        DrawWidget::class.java to "МОЙ РИСУНОК",
     )
     private var last = ""
 
@@ -103,7 +103,7 @@ object Widgets {
         val line = paint().apply { style = Paint.Style.STROKE; strokeWidth = 6f }
         c.drawRect(3f, 3f, 477f, 237f, line)
         c.drawLine(0f, 62f, 480f, 62f, line)
-        c.drawText("время.exe", 24f, 45f, paint(size = 36f).apply { textAlign = Paint.Align.LEFT })
+        c.drawText("ВРЕМЯ.EXE", 24f, 45f, paint(size = 36f).apply { textAlign = Paint.Align.LEFT })
         c.drawText("×", 445f, 48f, paint(size = 52f))
         c.drawText(value, 240f, 188f, paint(size = 110f))
         return b
@@ -123,7 +123,7 @@ object Widgets {
 
     private fun health(percent: Int): Bitmap {
         val (b, c) = base()
-        c.drawText("ХП $percent%", 240f, 90f, paint(size = 60f))
+        c.drawText("$percent ХП", 240f, 90f, paint(size = 60f))
         val fill = paint()
         val line = paint().apply { style = Paint.Style.STROKE; strokeWidth = 4f }
         val full = (percent + 9) / 10
@@ -154,7 +154,7 @@ object Widgets {
             BitmapFactory.decodeFile(file.path, options)?.let { return it }
         }
         val (b, c) = base()
-        c.drawText("нажми и рисуй", 240f, 134f, paint(size = 46f))
+        c.drawText("НАЖМИ И РИСУЙ", 240f, 134f, paint(size = 46f))
         return b
     }
 }

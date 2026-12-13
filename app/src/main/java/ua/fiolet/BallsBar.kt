@@ -18,6 +18,7 @@ import android.widget.TextView
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.random.Random
 
 private const val FRICTION = 1.5f
 private const val GAP_DP = 1f      // запас хитбокса вокруг букв и значков
@@ -118,8 +119,10 @@ class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
         if (balls.isEmpty() && count > 0) {
             // по очереди слева и справа от камеры
             for (i in 0 until count) {
-                val side = if (i % 2 == 0) 0.4f - 0.04f * (i / 2) else 0.65f + 0.04f * (i / 2)
-                balls += Ball(width * side, height / 2f)
+                val side = if (i % 2 == 0) 0.4f else 0.65f
+                // когда мячиков много, раскидываем их вокруг
+                val spread = if (i < 2) 0f else Random.nextFloat() * 0.16f - 0.08f
+                balls += Ball(width * (side + spread), height * (0.3f + 0.4f * Random.nextFloat()))
             }
             invalidate()
         }

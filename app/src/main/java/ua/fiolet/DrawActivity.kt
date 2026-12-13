@@ -28,7 +28,7 @@ class DrawActivity : Activity() {
         super.onCreate(savedInstanceState)
         pad = Pad(this)
         fun button(title: String, action: () -> Unit) = Button(this).apply {
-            text = title
+            text = title.uppercase()
             setOnClickListener { action() }
         }
         fun row(vararg buttons: Button) = LinearLayout(this).apply {
@@ -64,10 +64,10 @@ class DrawActivity : Activity() {
 
     private fun askText() {
         val input = EditText(this)
-        AlertDialog.Builder(this).setTitle("Что написать?").setView(input)
-            .setPositiveButton("Дальше") { _, _ ->
-                pad.text = input.text.toString()
-                Toast.makeText(this, "Нажми на холст, куда поставить", Toast.LENGTH_SHORT).show()
+        AlertDialog.Builder(this).setTitle("ЧТО НАПИСАТЬ?").setView(input)
+            .setPositiveButton("ДАЛЬШЕ") { _, _ ->
+                pad.text = input.text.toString().uppercase()
+                Toast.makeText(this, "НАЖМИ НА ХОЛСТ, КУДА ПОСТАВИТЬ", Toast.LENGTH_SHORT).show()
             }.show()
     }
 
@@ -82,7 +82,7 @@ class DrawActivity : Activity() {
         pad.picture = contentResolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, options)
         }
-        Toast.makeText(this, "Нажми на холст, куда поставить", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "НАЖМИ НА ХОЛСТ, КУДА ПОСТАВИТЬ", Toast.LENGTH_SHORT).show()
     }
 
     private fun save() {
@@ -90,7 +90,7 @@ class DrawActivity : Activity() {
             pad.bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
         Widgets.refresh(this, true)
-        Toast.makeText(this, "Сохранено в виджет", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "СОХРАНЕНО В ВИДЖЕТ", Toast.LENGTH_SHORT).show()
         finish()
     }
 
