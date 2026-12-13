@@ -106,6 +106,7 @@ class MainActivity : Activity() {
 
         title("Мячики")
         number(S.balls)
+        toggle(S.floatBar)
         listOf(S.ballSize, S.ballSpeed, S.bounce).forEach { range(it) }
 
         title("Панель громкости")
@@ -113,6 +114,7 @@ class MainActivity : Activity() {
         toggle(S.volumeLeft)
         listOf(S.volumeWidth, S.volumeHeight, S.volumeTop, S.volumeSeconds).forEach { range(it) }
         number(S.volumeBalls)
+        toggle(S.floatVolume)
 
         title("Зарядка")
         toggle(S.charge)
@@ -120,6 +122,7 @@ class MainActivity : Activity() {
 
         title("Живые обои")
         number(S.wallBalls)
+        toggle(S.floatWall)
         range(S.wallSize)
         toggle(S.wallPicture)
         button("Поставить живые обои") {

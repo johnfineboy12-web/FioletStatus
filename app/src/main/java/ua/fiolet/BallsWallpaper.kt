@@ -122,11 +122,14 @@ class BallsWallpaper : WallpaperService() {
 
         private fun move(dt: Float) {
             val accel = prefs.num(S.ballSpeed) * density
-            val bounce = prefs.num(S.bounce) / 100f
-            val damping = exp(-0.8f * dt)
+            val floating = prefs.on(S.floatWall)
+            val bounce = if (floating) 1f else prefs.num(S.bounce) / 100f
+            val damping = if (floating) 1f else exp(-0.8f * dt)
+            val pull = if (floating) 0.25f else 1f
             for (b in balls) {
-                b.vx = (b.vx + ax * accel * dt) * damping
-                b.vy = (b.vy + ay * accel * dt) * damping
+                b.vx = (b.vx + ax * pull * accel * dt) * damping
+                b.vy = (b.vy + ay * pull * accel * dt) * damping
+                if (floating) drift(b.vx, b.vy, density).let { b.vx = it.first; b.vy = it.second }
                 b.x += b.vx * dt
                 b.y += b.vy * dt
                 if (b.x < radius) { b.x = radius; b.vx = abs(b.vx) * bounce }

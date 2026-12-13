@@ -262,18 +262,25 @@ class VolumePanel(private val service: AccessibilityService) {
             val now = System.nanoTime()
             val dt = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(0.03f)
             last = now
-            val bounce = context.prefs.num(S.bounce) / 100f
+            val floating = context.prefs.on(S.floatVolume)
+            val bounce = if (floating) 1f else context.prefs.num(S.bounce) / 100f
+            val unit = context.resources.displayMetrics.density
             for (b in balls) {
-                b.vy += dp(500) * dt
+                if (floating) {
+                    drift(b.vx, b.vy, unit).let { b.vx = it.first; b.vy = it.second }
+                } else {
+                    b.vy += dp(500) * dt
+                }
                 b.x += b.vx * dt
                 b.y += b.vy * dt
                 if (b.x < radius) { b.x = radius; b.vx = abs(b.vx) }
                 if (b.x > w - radius) { b.x = w - radius; b.vx = -abs(b.vx) }
+                if (b.y < radius) { b.y = radius; b.vy = abs(b.vy) }
                 if (b.y > h - radius) {
                     b.y = h - radius
                     b.vy = -abs(b.vy) * bounce
                     // чтобы мячики не засыпали, пока панель открыта
-                    if (abs(b.vy) < dp(80)) b.vy = -dp(Random.nextInt(150, 300)).toFloat()
+                    if (!floating && abs(b.vy) < dp(80)) b.vy = -dp(Random.nextInt(150, 300)).toFloat()
                 }
                 // белый с розовой обводкой виден и на розовом, и на белом
                 paint.color = Color.WHITE

@@ -33,7 +33,8 @@ class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
     private val count = context.prefs.num(S.balls)
     private val radius = context.prefs.num(S.ballSize) * density
     private val accel = context.prefs.num(S.ballSpeed).toFloat()
-    private val bounce = context.prefs.num(S.bounce) / 100f
+    private val floating = context.prefs.on(S.floatBar)
+    private val bounce = if (floating) 1f else context.prefs.num(S.bounce) / 100f
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val balls = mutableListOf<Ball>()
     private val sensors = context.getSystemService(SensorManager::class.java)
@@ -129,13 +130,15 @@ class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
         var moved = false
         val steps = 4
         val h = dt / steps
-        val damping = exp(-FRICTION * h)
+        val damping = if (floating) 1f else exp(-FRICTION * h)
+        val pull = if (floating) 0.25f else 1f
         repeat(steps) {
             for (ball in balls) {
                 val oldX = ball.x
                 val oldY = ball.y
-                ball.vx = (ball.vx + ax * accel * density * h) * damping
-                ball.vy = (ball.vy + ay * accel * density * h) * damping
+                ball.vx = (ball.vx + ax * pull * accel * density * h) * damping
+                ball.vy = (ball.vy + ay * pull * accel * density * h) * damping
+                if (floating) drift(ball.vx, ball.vy, density).let { ball.vx = it.first; ball.vy = it.second }
                 ball.x += ball.vx * h
                 ball.y += ball.vy * h
                 for (wall in walls) collide(ball, wall)
