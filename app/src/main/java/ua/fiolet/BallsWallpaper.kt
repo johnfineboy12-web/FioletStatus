@@ -36,7 +36,6 @@ class BallsWallpaper : WallpaperService() {
         private val density = resources.displayMetrics.density
         private val balls = mutableListOf<Ball>()
         private var picture: android.graphics.Bitmap? = null
-        private var frame = RectF()
         private var w = 0f
         private var h = 0f
         private var ax = 0f
@@ -61,14 +60,10 @@ class BallsWallpaper : WallpaperService() {
         private fun load() {
             fill(false, prefs.num(S.wallBalls), prefs.num(S.wallSize) * density)
             fill(true, prefs.num(S.wallSkulls), prefs.num(S.skullSize) * density)
-            val file = Widgets.drawing(this@BallsWallpaper)
+            val file = Widgets.wallDrawing(this@BallsWallpaper)
             picture = if (prefs.on(S.wallPicture) && file.exists()) {
                 BitmapFactory.decodeFile(file.path)
             } else null
-            val half = w * 0.35f
-            frame = if (picture != null) {
-                RectF(w / 2 - half, h * 0.42f - half / 2, w / 2 + half, h * 0.42f + half / 2)
-            } else RectF()
         }
 
         private fun fill(skull: Boolean, count: Int, radius: Float) {
@@ -146,21 +141,6 @@ class BallsWallpaper : WallpaperService() {
                 if (b.x > w - radius) { b.x = w - radius; b.vx = -abs(b.vx) * bounce }
                 if (b.y < radius) { b.y = radius; b.vy = abs(b.vy) * bounce }
                 if (b.y > h - radius) { b.y = h - radius; b.vy = -abs(b.vy) * bounce }
-                // отскок от рамки с рисунком
-                if (!frame.isEmpty && b.x > frame.left - radius && b.x < frame.right + radius &&
-                    b.y > frame.top - radius && b.y < frame.bottom + radius
-                ) {
-                    val left = b.x - (frame.left - radius)
-                    val right = frame.right + radius - b.x
-                    val top = b.y - (frame.top - radius)
-                    val bottom = frame.bottom + radius - b.y
-                    when (minOf(left, right, top, bottom)) {
-                        left -> { b.x = frame.left - radius; b.vx = -abs(b.vx) * bounce }
-                        right -> { b.x = frame.right + radius; b.vx = abs(b.vx) * bounce }
-                        top -> { b.y = frame.top - radius; b.vy = -abs(b.vy) * bounce }
-                        else -> { b.y = frame.bottom + radius; b.vy = abs(b.vy) * bounce }
-                    }
-                }
             }
             for (i in balls.indices) for (j in i + 1 until balls.size) {
                 val a = balls[i]
@@ -188,14 +168,7 @@ class BallsWallpaper : WallpaperService() {
         private fun draw() {
             val canvas: Canvas = surfaceHolder.lockHardwareCanvas() ?: return
             canvas.drawColor(PINK)
-            picture?.let {
-                canvas.drawBitmap(it, null, frame, null)
-                paint.color = Color.WHITE
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = 3 * density
-                canvas.drawRect(frame, paint)
-                paint.style = Paint.Style.FILL
-            }
+            picture?.let { canvas.drawBitmap(it, null, RectF(0f, 0f, w, h), null) }
             paint.color = Color.WHITE
             for (b in balls) {
                 if (b.skull) {

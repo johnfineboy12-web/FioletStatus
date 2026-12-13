@@ -127,6 +127,9 @@ class MainActivity : Activity() {
         number(S.wallSkulls)
         range(S.skullSize)
         toggle(S.wallPicture)
+        button("Рисовать на обоях") {
+            startActivity(Intent(this, DrawActivity::class.java).putExtra("wall", true))
+        }
         button("Поставить живые обои") {
             startActivity(
                 Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(

@@ -19,14 +19,23 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
+import java.io.File
 
 // Холст для своего виджета: рисунок, текст и картинки
 class DrawActivity : Activity() {
     private lateinit var pad: Pad
+    private var wall = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pad = Pad(this)
+        wall = intent.getBooleanExtra("wall", false)
+        pad = if (wall) {
+            // холст в пропорциях экрана
+            val screen = windowManager.maximumWindowMetrics.bounds
+            Pad(this, Widgets.wallDrawing(this), 720, 720 * screen.height() / screen.width())
+        } else {
+            Pad(this, Widgets.drawing(this), 960, 480)
+        }
         fun button(title: String, action: () -> Unit) = Button(this).apply {
             text = title.uppercase()
             setOnClickListener { action() }
@@ -37,9 +46,13 @@ class DrawActivity : Activity() {
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
-            gravity = android.view.Gravity.CENTER_VERTICAL
+            gravity = android.view.Gravity.CENTER
             setPadding(24, 24, 24, 24)
-            addView(pad, LinearLayout.LayoutParams(-1, -2))
+            if (wall) {
+                addView(pad, LinearLayout.LayoutParams(-1, 0, 1f))
+            } else {
+                addView(pad, LinearLayout.LayoutParams(-1, -2))
+            }
             addView(row(
                 button("Кисть") { pad.eraser = false },
                 button("Ластик") { pad.eraser = true },
@@ -86,16 +99,16 @@ class DrawActivity : Activity() {
     }
 
     private fun save() {
-        Widgets.drawing(this).outputStream().use {
+        pad.file.outputStream().use {
             pad.bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
-        Widgets.refresh(this, true)
-        Toast.makeText(this, "СОХРАНЕНО В ВИДЖЕТ", Toast.LENGTH_SHORT).show()
+        if (!wall) Widgets.refresh(this, true)
+        Toast.makeText(this, if (wall) "СОХРАНЕНО НА ОБОИ" else "СОХРАНЕНО В ВИДЖЕТ", Toast.LENGTH_SHORT).show()
         finish()
     }
 
-    class Pad(context: Context) : View(context) {
-        var bitmap: Bitmap = Bitmap.createBitmap(960, 480, Bitmap.Config.ARGB_8888)
+    class Pad(context: Context, val file: File, w: Int, h: Int) : View(context) {
+        var bitmap: Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             private set
         private var canvas = Canvas(bitmap)
         private val history = ArrayDeque<Bitmap>()
@@ -108,15 +121,20 @@ class DrawActivity : Activity() {
 
         init {
             canvas.drawColor(PINK)
-            val file = Widgets.drawing(context)
             if (file.exists()) {
                 BitmapFactory.decodeFile(file.path)?.let { canvas.drawBitmap(it, 0f, 0f, null) }
             }
         }
 
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-            val w = MeasureSpec.getSize(widthMeasureSpec)
-            setMeasuredDimension(w, w / 2)
+            var w = MeasureSpec.getSize(widthMeasureSpec)
+            var h = w * bitmap.height / bitmap.width
+            val limit = MeasureSpec.getSize(heightMeasureSpec)
+            if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED && h > limit) {
+                h = limit
+                w = h * bitmap.width / bitmap.height
+            }
+            setMeasuredDimension(w, h)
         }
 
         override fun onDraw(c: Canvas) {

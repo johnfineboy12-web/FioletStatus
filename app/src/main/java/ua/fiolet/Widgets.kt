@@ -42,6 +42,8 @@ object Widgets {
     private var last = ""
 
     fun drawing(context: Context) = File(context.filesDir, "drawing.png")
+    // отдельный рисунок для живых обоев
+    fun wallDrawing(context: Context) = File(context.filesDir, "wallpaper.png")
 
     fun refresh(context: Context, force: Boolean) {
         val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
