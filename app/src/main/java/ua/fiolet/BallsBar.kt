@@ -116,7 +116,11 @@ class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
         val gap = GAP_DP * density
         val walls = obstacles().onEach { it.inset(-gap, -gap) }
         if (balls.isEmpty() && count > 0) {
-            for (i in 0 until COUNT) balls += Ball(width * (0.4f + 0.2f * i), height / 2f)
+            // по очереди слева и справа от камеры
+            for (i in 0 until count) {
+                val side = if (i % 2 == 0) 0.4f - 0.04f * (i / 2) else 0.65f + 0.04f * (i / 2)
+                balls += Ball(width * side, height / 2f)
+            }
             invalidate()
         }
         var moved = false
