@@ -20,11 +20,11 @@ import kotlin.math.exp
 import kotlin.math.hypot
 
 // Настройки мячиков
-private const val COUNT = 3
-private const val RADIUS_DP = 4f
+private const val COUNT = 2
+private const val RADIUS_DP = 5f
 private const val SPEED = 45f      // чем больше, тем быстрее катятся
 private const val FRICTION = 1.8f  // чем больше, тем плавнее и медленнее
-private const val BOUNCE = 0.5f    // упругость отскока, 0..1
+private const val BOUNCE = 0.8f    // упругость отскока, 0..1
 
 // Шторка с мячиками: они рисуются под буквами и отскакивают от них
 class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
@@ -34,7 +34,7 @@ class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
 
     private val density = resources.displayMetrics.density
     private val radius = RADIUS_DP * density
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val balls = mutableListOf<Ball>()
     private val sensors = context.getSystemService(SensorManager::class.java)
     private var ax = 0f
@@ -116,7 +116,7 @@ class BallsBar(context: Context) : LinearLayout(context), SensorEventListener,
         if (width == 0 || height == 0) return
         val walls = obstacles()
         if (balls.isEmpty()) {
-            for (i in 0 until COUNT) balls += Ball(width * (0.3f + 0.2f * i), height / 2f)
+            for (i in 0 until COUNT) balls += Ball(width * (0.4f + 0.2f * i), height / 2f)
             invalidate()
         }
         var moved = false
