@@ -4,6 +4,8 @@ import android.accessibilityservice.AccessibilityService
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.graphics.drawable.Icon
+import android.os.PowerManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.BatteryManager
@@ -28,7 +30,8 @@ private const val SIDE_DP = 20
 private const val HEIGHT_DP = 24
 
 class BarService : AccessibilityService() {
-    private var bar: LinearLayout? = null
+    private var bar: BallsBar? = null
+    private var shownIcons: List<Icon>? = null
     private lateinit var clock: TextView
     private lateinit var icons: LinearLayout
     private lateinit var status: TextView
@@ -48,15 +51,16 @@ class BarService : AccessibilityService() {
             textSize = 14f
         }
         clock = text()
-        status = text().apply { gravity = Gravity.END }
+        status = text()
         icons = LinearLayout(this)
-        val view = LinearLayout(this).apply {
+        val view = BallsBar(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(Color.parseColor(COLOR))
             setPadding(dp(SIDE_DP), 0, dp(SIDE_DP), 0)
             addView(clock)
             addView(icons)
-            addView(status, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(View(context), LinearLayout.LayoutParams(0, 0, 1f))
+            addView(status)
         }
         val id = resources.getIdentifier("status_bar_height", "dimen", "android")
         val height = if (id > 0) resources.getDimensionPixelSize(id) else dp(40)
@@ -113,15 +117,22 @@ class BarService : AccessibilityService() {
             .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         clock.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
         status.text = "${network()}  $battery%"
-        icons.removeAllViews()
-        for (icon in Notes.icons.take(4)) {
+        val current = Notes.icons.take(4)
+        if (current != shownIcons) {
+            shownIcons = current
+            icons.removeAllViews()
+            for (icon in current) {
             val image = ImageView(this).apply {
                 setImageDrawable(icon.loadDrawable(this@BarService))
                 setColorFilter(Color.WHITE)
             }
             icons.addView(image, LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginStart = dp(6) })
         }
-        view.visibility = if (barVisible()) View.VISIBLE else View.GONE
+        }
+        val visible = barVisible()
+        view.visibility = if (visible) View.VISIBLE else View.GONE
+        // при выключенном экране датчик не нужен
+        if (visible && getSystemService(PowerManager::class.java).isInteractive) view.start() else view.stop()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = update()
@@ -129,6 +140,7 @@ class BarService : AccessibilityService() {
 
     override fun onDestroy() {
         handler.removeCallbacks(tick)
+        bar?.stop()
         bar?.let { getSystemService(WindowManager::class.java).removeView(it) }
         super.onDestroy()
     }
