@@ -25,6 +25,7 @@ import java.util.Locale
 // Настройки: цвет шторки и отступ по бокам (dp)
 private const val COLOR = "#FF4FA3"
 private const val SIDE_DP = 20
+private const val HEIGHT_DP = 24
 
 class BarService : AccessibilityService() {
     private var bar: LinearLayout? = null
@@ -60,7 +61,7 @@ class BarService : AccessibilityService() {
         val id = resources.getIdentifier("status_bar_height", "dimen", "android")
         val height = if (id > 0) resources.getDimensionPixelSize(id) else dp(40)
         val params = WindowManager.LayoutParams(
-            -1, height,
+            -1, dp(HEIGHT_DP),
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
@@ -68,6 +69,7 @@ class BarService : AccessibilityService() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP
+            y = (height - dp(HEIGHT_DP)) / 2
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
