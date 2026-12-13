@@ -1,6 +1,7 @@
 package ua.fiolet
 
 import android.app.Activity
+import android.app.WallpaperManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
@@ -112,6 +113,23 @@ class MainActivity : Activity() {
         toggle(S.volumeLeft)
         listOf(S.volumeWidth, S.volumeHeight, S.volumeTop, S.volumeSeconds).forEach { range(it) }
         number(S.volumeBalls)
+
+        title("Зарядка")
+        toggle(S.charge)
+        range(S.chargeSeconds)
+
+        title("Живые обои")
+        number(S.wallBalls)
+        range(S.wallSize)
+        toggle(S.wallPicture)
+        button("Поставить живые обои") {
+            startActivity(
+                Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(
+                    WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                    ComponentName(this, BallsWallpaper::class.java)
+                )
+            )
+        }
 
         title("Виджеты")
         button("Нарисовать свой виджет") { startActivity(Intent(this, DrawActivity::class.java)) }

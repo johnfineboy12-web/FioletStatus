@@ -16,6 +16,11 @@ fun SharedPreferences.on(t: Toggle) = getBoolean(t.key, t.def)
 fun SharedPreferences.num(r: Range) = getInt(r.key, r.def)
 
 object S {
+    val charge = Toggle("charge", "Анимация зарядки")
+    val chargeSeconds = Range("chargeSeconds", "Длится, сек", 1, 10, 3)
+    val wallBalls = Range("wallBalls", "Мячиков на обоях", 0, 300, 15)
+    val wallSize = Range("wallSize", "Размер мячиков на обоях", 4, 40, 14)
+    val wallPicture = Toggle("wallPicture", "Мой рисунок на обоях")
     val bar = Toggle("bar", "Розовая строка")
     val clock = Toggle("clock", "Часы")
     val date = Toggle("date", "Дата рядом с часами", false)

@@ -54,5 +54,12 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info"/>
         </receiver>
         <activity android:name=".DrawActivity" android:exported="false"/>
+        <service android:name=".BallsWallpaper" android:exported="true" android:label="РОЗОВЫЙ"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService"/>
+            </intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/wallpaper"/>
+        </service>
     </application>
 </manifest>

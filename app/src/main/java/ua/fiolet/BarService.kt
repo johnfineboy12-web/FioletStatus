@@ -39,6 +39,7 @@ class BarService : AccessibilityService() {
     private lateinit var percent: TextView
     private val handler = Handler(Looper.getMainLooper())
     private var volume: VolumePanel? = null
+    private var charge: ChargeScreen? = null
     private val changed = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         removeBar()
         volume?.hide()
@@ -59,6 +60,7 @@ class BarService : AccessibilityService() {
 
     override fun onServiceConnected() {
         volume = VolumePanel(this)
+        charge = ChargeScreen(this)
         prefs.registerOnSharedPreferenceChangeListener(changed)
         addBar()
         handler.post(tick)
@@ -207,6 +209,7 @@ class BarService : AccessibilityService() {
         handler.removeCallbacks(tick)
         prefs.unregisterOnSharedPreferenceChangeListener(changed)
         volume?.destroy()
+        charge?.destroy()
         removeBar()
         super.onDestroy()
     }
